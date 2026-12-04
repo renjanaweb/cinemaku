@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SeatStatus {
+  AVAILABLE
+  BOOKED
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model Show {
+  id        String   @id @default(cuid())
+  filmTitle String
+  showDate  DateTime
+  showTime  String
+  price     Int      @default(25000)
+  seats     Seat[]
+  bookings  Booking[]
+  createdAt DateTime @default(now())
+
+  @@unique([showDate, showTime, filmTitle])
+}
+
+model Seat {
+  id        String     @id @default(cuid())
+  showId    String
+  code      String
+  status    SeatStatus @default(AVAILABLE)
+  bookingId String?
+  show      Show       @relation(fields: [showId], references: [id], onDelete: Cascade)
+  booking   Booking?   @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@unique([showId, code])
+  @@index([bookingId])
+}
+
+model Booking {
+  id        String        @id @default(cuid())
+  code      String        @unique
+  showId    String
+  name      String
+  email     String
+  phone     String
+  total     Int
+  status    BookingStatus @default(CONFIRMED)
+  show      Show          @relation(fields: [showId], references: [id], onDelete: Restrict)
+  seats     Seat[]
+  createdAt DateTime      @default(now())
+
+  @@index([showId, createdAt])
+}
